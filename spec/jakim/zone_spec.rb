@@ -48,4 +48,43 @@ RSpec.describe Jakim::Zone do
       expect(result["code"]).to eq("WLY01")
     end
   end
+
+  describe ".nearest" do
+    it "answers like detect, at distance 0.0, inside a polygon" do
+      expect(described_class.nearest(3.139003, 101.686855))
+        .to eq(described_class.detect(3.139003, 101.686855).merge("distance_km" => 0.0))
+    end
+
+    it "gives Bagan Lalang beach the zone across the nearest boundary" do
+      result = described_class.nearest(2.60, 101.68)
+      expect(result).to include("code" => "SGR01")
+      expect(result["distance_km"]).to be_within(0.05).of(0.93)
+    end
+
+    it "keeps a point just off Semporna in SBH03" do
+      result = described_class.nearest(4.479391, 118.611545)
+      expect(result).to include("code" => "SBH03")
+      expect(result["distance_km"]).to be < 1
+    end
+
+    it "keeps a point just off Tawau in SBH04" do
+      result = described_class.nearest(4.244651, 117.891186)
+      expect(result).to include("code" => "SBH04")
+      expect(result["distance_km"]).to be < 1
+    end
+
+    it "accepts string coordinates" do
+      expect(described_class.nearest("2.60", "101.68")).to eq(described_class.nearest(2.60, 101.68))
+    end
+
+    it "reports a long distance for a point far from Malaysia" do
+      expect(described_class.nearest(0.0, 90.0)["distance_km"]).to be > 1000
+    end
+
+    it "returns nil for invalid coordinates" do
+      [ [ "abc", nil ], [ Float::NAN, 1.0 ], [ "1e999", 1.0 ], [ 900, 900 ] ].each do |lat, lng|
+        expect(described_class.nearest(lat, lng)).to be_nil, "#{lat.inspect}, #{lng.inspect}"
+      end
+    end
+  end
 end

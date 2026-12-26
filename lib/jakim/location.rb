@@ -39,7 +39,9 @@ module Jakim
     # given coordinates, along with the distance in kilometres.
     #
     #   zone, dist = Jakim::Location.nearest_zone(3.139, 101.686)
-    #   # => ["WLY01", 0.82]
+    #   # => ["SGR01", 4.36]
+    #
+    # Use Zone.nearest for a zone, because this method compares averages of towns.
     #
     # Returns nil if the data is empty or coordinates are invalid.
     def self.nearest_zone(latitude, longitude)

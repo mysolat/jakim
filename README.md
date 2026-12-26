@@ -84,10 +84,16 @@ Jakim::Zone.detect(3.139003, 101.686855)
 Jakim::Zone.detect(0.0, 90.0)   # outside Malaysia
 # => nil
 
+# The zone at the point, or the one with the nearest boundary
+Jakim::Zone.nearest(2.60, 101.68)
+# => { "code" => "SGR01", "name" => "Sepang", "state" => "SGR", "distance_km" => 0.93 }
+
 Jakim::Zone.geojson_path        # path to the bundled jakim.geojson (~0.8 MB)
 ```
 
-String coordinates (e.g. request params) are accepted. Recommended pattern: `detect` first, fall back to `Jakim::Location.nearest_zone` for points outside every polygon (coastal waters, islands), then name whichever code you land on with `Jakim::Location.nearest_in_zone`. The polygon properties carry names and states of their own (`"W.P. Kuala Lumpur"`, `"KUL"`) that appear nowhere in `Location.all`, so re-labelling also keeps detection speaking the same vocabulary as the location list.
+`nearest` returns `detect`'s answer plus `distance_km`, which is `0.0` inside a polygon. It has no cutoff, so a point in another country still gets a zone. It returns `nil` for invalid coordinates. `Zone.nearest` never answers with a zone that has no polygon: KDH07, PHG05, PRK07, SBH06 and SWK09.
+
+String coordinates (e.g. request params) are accepted. Recommended pattern: call `Zone.nearest`, reject a distance over your own limit, then name the place with `Jakim::Location.nearest_in_zone`. The polygon properties carry names and states of their own (`"W.P. Kuala Lumpur"`, `"KUL"`) that appear nowhere in `Location.all`, so re-labelling also keeps detection speaking the same vocabulary as the location list.
 
 ### Hijri calendar (`Jakim::Calendar`)
 
