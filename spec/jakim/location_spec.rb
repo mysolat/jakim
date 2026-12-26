@@ -21,6 +21,59 @@ RSpec.describe Jakim::Location do
     end
   end
 
+  describe "coordinates" do
+    # Towns whose point is outside their own zone's polygons, for a known
+    # reason: a highland zone with no polygon, a zone that splits a district,
+    # or a point just off the simplified coastline. Any other town here is a
+    # wrong point or a wrong zone code.
+    let(:known_outside) do
+      {
+        "JHR03" => [ "Pontian" ],
+        "JHR04" => [ "Gemas" ],
+        "KDH05" => [ "Bandar Baharu" ],
+        "KDH07" => [ "Gunung Jerai" ],
+        "KTN01" => [ "Mukim Chiku" ],
+        "PHG02" => [ "Muadzam Shah" ],
+        "PHG05" => [ "Genting Sempah", "Janda Baik", "Bukit Tinggi" ],
+        "PHG06" => [ "Bukit Fraser", "Genting Highlands" ],
+        "PRK07" => [ "Bukit Larut" ],
+        "SBH01" => [ "Bukit Garam", "Temanggong", "Tambisan", "Sukau" ],
+        "SBH02" => [ "Sandakan Barat" ],
+        "SBH03" => [ "Semporna", "Tawau Timur" ],
+        "SBH04" => [ "Bandar Tawau" ],
+        "SBH06" => [ "Gunung Kinabalu" ],
+        "SWK04" => [ "Igan" ],
+        "SWK05" => [ "Rajang" ],
+        "SWK07" => [ "Meludam" ],
+        "SWK09" => [ "Zon Khas" ]
+      }
+    end
+
+    it "puts every other town inside its own zone" do
+      outside = described_class.all.reject do |row|
+        Jakim::Zone.detect(row["latitude"], row["longitude"])&.fetch("code") == row["code"]
+      end
+
+      expect(outside.group_by { |row| row["code"] }.transform_values { |rows| rows.map { |row| row["location"] } })
+        .to match(known_outside.transform_values { |names| match_array(names) })
+    end
+
+    it "gives no two towns the same point" do
+      points = described_class.all.map { |row| row.values_at("latitude", "longitude") }
+      expect(points.uniq.size).to eq(points.size)
+    end
+
+    it "keeps Temanggong in Kinabatangan district, like its SBH01 neighbours" do
+      row = described_class.find_in_zone("SBH01", "Temanggong")
+      expect(Jakim::Zone.detect(row["latitude"], row["longitude"])).to include("name" => "Kinabatangan")
+    end
+
+    it "tells Dungun from Kemaman" do
+      expect(described_class.nearest_in_zone("TRG04", 4.7566, 103.42)["location"]).to eq("Dungun")
+      expect(described_class.nearest_in_zone("TRG04", 4.2333, 103.42)["location"]).to eq("Kemaman")
+    end
+  end
+
   describe ".zone" do
     it "merges sub-locations sharing a code into one row" do
       zone = described_class.zone("JHR01")
