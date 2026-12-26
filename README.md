@@ -75,7 +75,7 @@ Jakim::Location.find_in_zone("SGR01", "shah alam")
 
 ### GPS zone detection (`Jakim::Zone`)
 
-Point-in-polygon detection against the bundled zone boundary GeoJSON — accurate near zone borders where `nearest_zone`'s centroid heuristic can pick a neighbour.
+Point-in-polygon detection against the bundled zone boundary GeoJSON — accurate near zone borders where `nearest_zone`'s centroid heuristic can pick a neighbour. Polygons are districts, except where JAKIM divides one between two zones. See `data/SOURCES.md`.
 
 ```ruby
 Jakim::Zone.detect(3.139003, 101.686855)

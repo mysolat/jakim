@@ -22,11 +22,19 @@ RSpec.describe Jakim::Zone do
       expect(result["code"]).to start_with("JHR")
     end
 
-    # JAKIM's PHG07 is Mukim Rompin, Endau and Pontian. The polygons are by
-    # district, so the whole of Rompin district, Muadzam Shah included, is
-    # PHG07 until mukim outlines replace it.
-    it "resolves Rompin district to PHG07" do
-      expect(described_class.detect(2.805810, 103.488504)).to include("code" => "PHG07", "name" => "Rompin")
+    # JAKIM divides these districts between two zones (data/SOURCES.md).
+    {
+      "Kuala Rompin" => [ 2.805810, 103.488504, "PHG07", "Rompin" ],
+      "Muadzam Shah" => [ 3.056192, 103.085225, "PHG02", "Keratong" ],
+      "Gua Musang" => [ 4.884, 101.968, "KTN02", "Gua Musang" ],
+      "Chiku" => [ 4.916993, 102.177656, "KTN01", "Chiku" ],
+      "Bukit Garam" => [ 5.500122, 117.837606, "SBH01", "Kinabatangan" ],
+      "Sukau" => [ 5.551318, 118.302786, "SBH01", "Kinabatangan" ],
+      "Kuamut" => [ 5.22, 117.5, "SBH02", "Kuamut" ]
+    }.each do |town, (lat, lng, code, name)|
+      it "resolves #{town} to #{code}" do
+        expect(described_class.detect(lat, lng)).to include("code" => code, "name" => name)
+      end
     end
 
     it "resolves Bukit Mabong, split out of Kapit district, to SWK04 like Kapit" do
