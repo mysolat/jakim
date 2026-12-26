@@ -222,7 +222,7 @@ module Jakim
     { state: "Pahang", code: "PHG04", location: "Raub", latitude: "3.793532", longitude: "101.857465" }.freeze,
     { state: "Pahang", code: "PHG04", location: "Kuala Lipis", latitude: "4.184330", longitude: "102.054232" }.freeze,
     { state: "Pahang", code: "PHG05", location: "Genting Sempah", latitude: "3.350000", longitude: "101.783333" }.freeze,
-    { state: "Pahang", code: "PHG05", location: "Janda Baik", latitude: "3.350000", longitude: "101.883333" }.freeze,
+    { state: "Pahang", code: "PHG05", location: "Janda Baik", latitude: "3.331742", longitude: "101.857626" }.freeze,
     { state: "Pahang", code: "PHG05", location: "Bukit Tinggi", latitude: "3.400997", longitude: "101.846822" }.freeze,
     { state: "Pahang", code: "PHG06", location: "Bukit Fraser", latitude: "3.711868", longitude: "101.736556" }.freeze,
     { state: "Pahang", code: "PHG06", location: "Genting Highlands", latitude: "3.423978", longitude: "101.793201" }.freeze,

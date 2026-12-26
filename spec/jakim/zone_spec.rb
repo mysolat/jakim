@@ -37,6 +37,37 @@ RSpec.describe Jakim::Zone do
       end
     end
 
+    # Circles around the highland places JAKIM names (data/SOURCES.md).
+    {
+      "Genting Highlands" => [ 3.42368, 101.79340, "PHG06", "Genting Highlands" ],
+      "the mosque in Gohtong Jaya" => [ 3.402597, 101.779978, "PHG06", "Genting Highlands" ],
+      "the Selangor side of the Genting summit" => [ 3.42368, 101.78890, "PHG06", "Genting Highlands" ],
+      "Selangor, 3 km west of Genting" => [ 3.42368, 101.76640, "SGR01", "Hulu Selangor" ],
+      "Bukit Fraser" => [ 3.71188, 101.73622, "PHG06", "Bukit Fraser" ],
+      "Genting Sempah" => [ 3.35053, 101.79067, "PHG05", "Bukit Tinggi" ],
+      "Janda Baik" => [ 3.331742, 101.857626, "PHG05", "Bukit Tinggi" ],
+      "Bukit Tinggi village" => [ 3.34897, 101.82126, "PHG05", "Bukit Tinggi" ],
+      "Bukit Tinggi resort" => [ 3.40151, 101.83950, "PHG05", "Bukit Tinggi" ],
+      "Bentong town" => [ 3.522, 101.908, "PHG04", "Bentong" ],
+      "Bukit Larut" => [ 4.86187, 100.79305, "PRK07", "Bukit Larut" ],
+      "Taiping" => [ 4.8519, 100.7416, "PRK06", "Larut Dan Matang" ],
+      "Gunung Jerai" => [ 5.78713, 100.43474, "KDH07", "Gunung Jerai" ],
+      "the Jerai hill resort" => [ 5.796759, 100.435144, "KDH07", "Gunung Jerai" ],
+      "Yan" => [ 5.80, 100.37, "KDH02", "Yan" ],
+      "Gunung Kinabalu" => [ 6.07507, 116.55870, "SBH06", "Gunung Kinabalu" ],
+      "Laban Rata" => [ 6.058977, 116.565844, "SBH06", "Gunung Kinabalu" ],
+      "Kundasang" => [ 5.983, 116.576, "SBH07", "Ranau" ]
+    }.each do |place, (lat, lng, code, name)|
+      it "resolves #{place} to #{code}" do
+        expect(described_class.detect(lat, lng)).to include("code" => code, "name" => name)
+      end
+    end
+
+    # 2.4 km from the Bukit Tinggi resort, and 3.3 km from Genting Highlands.
+    it "gives a point in two circles the zone of the nearer centre" do
+      expect(described_class.detect(3.4110, 101.8200)).to include("code" => "PHG05")
+    end
+
     it "resolves Bukit Mabong, split out of Kapit district, to SWK04 like Kapit" do
       feature = JSON.parse(File.read(File.expand_path("../../data/jakim.geojson", __dir__)))["features"]
         .find { |f| f["properties"]["name"] == "Bukit Mabong" }
