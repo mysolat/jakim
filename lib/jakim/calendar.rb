@@ -24,11 +24,13 @@ module Jakim
       PrayerTime.islamic_events.as_json
     end
 
-    # Today's hijri [year, month] for the zone.
+    # Today's hijri [year, month] for the zone, or [nil, nil] when e-Solat has
+    # no row for today.
     def self.today_hijri(zone:)
-      payload = PrayerTime.daily(zone: zone).as_json
-      day = Array(payload["prayerTime"]).first || {}
-      parse_hijri(day["hijri"])
+      # With no rows e-Solat sends a Hash here, not a list.
+      rows = PrayerTime.daily(zone: zone).as_json["prayerTime"]
+      day = rows.is_a?(Array) ? rows.first : nil
+      parse_hijri(day&.fetch("hijri", nil))
     end
 
     # "1447-08-16" => [1447, 8]

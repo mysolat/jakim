@@ -101,5 +101,17 @@ RSpec.describe Jakim::Calendar do
 
       expect(described_class.today_hijri(zone: "WLY01")).to eq([1448, 1])
     end
+
+    it "answers [nil, nil] when e-Solat has no rows" do
+      stub_request(:get, %r{\Ahttps://www\.e-solat\.gov\.my/index\.php})
+        .with(query: hash_including("period" => "today"))
+        .to_return(
+          status: 200,
+          body: { "prayerTime" => { "data" => [ "none" ] }, "status" => "NO_RECORD!" }.to_json,
+          headers: { "Content-Type" => "application/json" }
+        )
+
+      expect(described_class.today_hijri(zone: "WLY01")).to eq([nil, nil])
+    end
   end
 end

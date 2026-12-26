@@ -4,6 +4,9 @@ require "json"
 
 module Jakim
   class PrayerTime < Flexirest::Base
+    # Malaysia has one time zone and no daylight saving.
+    MALAYSIA = "+08:00"
+
     base_url "https://www.e-solat.gov.my/index.php"
 
     get :daily, "", defaults: { r: "esolatApi/TakwimSolat", period: "today", zone: "SGR01" }
@@ -72,7 +75,7 @@ module Jakim
 
     # Today in Malaysia, whose year is the one e-Solat answers with.
     def self.today
-      Time.now.getlocal("+08:00").to_date
+      Time.now.getlocal(MALAYSIA).to_date
     end
 
     before_request :set_user_agent
@@ -97,18 +100,19 @@ module Jakim
     # shared class-level accessor (which would race across threads).
     def set_cache_header(name, response)
       params = response.url&.query ? URI.decode_www_form(response.url.query).to_h : {}
+      now = Time.now.getlocal(MALAYSIA)
 
       expiry = case name
       when :daily
-        Time.current.end_of_day
+        now.end_of_day if rows_on?(response, now.to_date)
       when :monthly
-        year = (params["year"].presence || Date.current.year).to_i
-        Date.new(year, params["month"].to_i, 1).to_time.end_of_month if rows_in_year?(response, year)
+        year = (params["year"].presence || now.year).to_i
+        Time.new(year, params["month"].to_i, 1, 0, 0, 0, MALAYSIA).end_of_month if rows_in_year?(response, year)
       when :yearly
         year = params["year"].to_i
-        Date.new(year, 12, 31).to_time.end_of_year if rows_in_year?(response, year)
+        Time.new(year, 12, 31, 0, 0, 0, MALAYSIA).end_of_year if rows_in_year?(response, year)
       when :islamic_events
-        Time.current.end_of_year
+        now.end_of_year if filled_list(response, "event")
       end
 
       # No Expires of ours leaves e-Solat's own, which is in the past, so
@@ -122,11 +126,25 @@ module Jakim
     # answer whose every row is in the requested year is cached. An empty
     # answer is not cached either: it can be a hiccup.
     def rows_in_year?(response, year)
-      rows = JSON.parse(response.body.to_s)["prayerTime"]
-      rows.is_a?(Array) && rows.any? &&
-        rows.all? { |row| row.is_a?(Hash) && row["date"].to_s.end_with?("-#{year}") }
+      rows = filled_list(response, "prayerTime")
+      !!rows&.all? { |row| row.is_a?(Hash) && row["date"].to_s.end_with?("-#{year}") }
+    end
+
+    # Just after midnight e-Solat can still answer with yesterday's row. Only
+    # the day and year are compared: month names are Malay ("26-Dis-2026").
+    def rows_on?(response, date)
+      rows = filled_list(response, "prayerTime")
+      !!rows&.all? { |row| row.is_a?(Hash) && row["date"].to_s.match?(/\A#{date.strftime("%d")}-.+-#{date.year}\z/) }
+    end
+
+    # The list under `key` in the body, or nil when it is missing, empty, not a
+    # list, or the body is not a JSON object.
+    def filled_list(response, key)
+      body = JSON.parse(response.body.to_s)
+      list = body[key] if body.is_a?(Hash)
+      list if list.is_a?(Array) && list.any?
     rescue JSON::ParserError
-      false
+      nil
     end
   end
 end

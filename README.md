@@ -8,7 +8,7 @@ The gem lives on the private Geminabox at `https://rubygems.labs.my`, not on rub
 
 ```ruby
 source "https://rubygems.labs.my" do
-  gem "jakim", "~> 0.4"
+  gem "jakim", "~> 0.9"
 end
 ```
 
@@ -43,7 +43,7 @@ Leave out `year`, `month` or `week` to get the current one.
 - **Span over a new year:** e-Solat answers 500. Ask for each year on its own.
 - **Differences:** a `duration` answer has no `bearing`, its `periodType` is `"duration"`, and Flexirest does not cache it.
 
-Results are Flexirest objects mirroring the e-Solat JSON (`result.prayerTime`, `result.status`, ...). Zone codes are upcased automatically. Answers for the current year carry an `Expires` header (`result._headers["Expires"]`) computed from the requested period — end of day for `daily`, end of the requested month/year for `monthly`/`yearly` — useful for HTTP caching. Answers for another year keep e-Solat's own headers.
+Results are Flexirest objects mirroring the e-Solat JSON (`result.prayerTime`, `result.status`, ...). Zone codes are upcased automatically. Answers for the current year carry an `Expires` header (`result._headers["Expires"]`) computed from the requested period — end of day for `daily`, end of the requested month/year for `monthly`/`yearly` — useful for HTTP caching. `Expires` is in Malaysian time. An empty answer, or a `daily` answer for another day, gets no `Expires` from the gem. Answers for another year keep e-Solat's own headers.
 
 A browser `User-Agent` is sent on every request; e-Solat blocks default HTTP clients.
 
@@ -69,7 +69,7 @@ Jakim::Location.find_in_zone("SGR01", "shah alam")
 #    sub-location at all (a state label, say)
 ```
 
-`nearest_zone` returns `nil` for invalid coordinates. Note the example: central Kuala Lumpur resolves to SGR01 because Selangor's centroid happens to be closer — a centroid-averaging artifact. Use `Jakim::Zone.detect` when border accuracy matters.
+`nearest_zone` returns `nil` for invalid coordinates. Note the example: central Kuala Lumpur resolves to SGR01 because Selangor's centroid happens to be closer — a centroid-averaging artifact. Use `Jakim::Zone.nearest` to find a zone.
 
 `nearest_in_zone` answers the other half of "where am I": a zone code covers several towns at once — SGR01 alone spans Gombak, Hulu Selangor, Rawang, Hulu Langat, Sepang, Petaling and Shah Alam — so a resolved zone still needs a name. Pair it with `Jakim::Zone.detect`, whose polygons are administrative *districts*: Shah Alam has none of its own and sits inside Petaling, so a coordinate there detects as `"Petaling"` until `nearest_in_zone` re-labels it.
 
@@ -128,7 +128,7 @@ bin/ci              # every check: run it before each merge
 1. Bump `VERSION` in `lib/jakim/version.rb` and commit.
 2. Run `bin/release`. It runs `bin/ci`, builds `pkg/jakim-<version>.gem`, pushes it with `gem inabox`, and tags `v<version>`.
 3. Push the tag: `git push origin v<version>`.
-4. In solat.my, run `bundle update jakim`. The Gemfile pin `~> 0.4` accepts any 0.x from 0.4 up. Version 1.0 needs the pin changed.
+4. In solat.my, run `bundle update jakim`. The Gemfile pin `~> 0.9` accepts any 0.x from 0.9 up. Version 1.0 needs the pin changed.
 
 `gem inabox` reads the host and the admin login from `~/.gem/geminabox`. Run `gem install geminabox` and `gem inabox --configure` once per machine. The read-only login cannot push. Geminabox answers 409 when the version is already on the server.
 

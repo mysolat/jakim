@@ -201,9 +201,9 @@ RSpec.describe Jakim::PrayerTime do
   describe "#set_cache_header" do
     subject(:resource) { described_class.new }
 
-    def fake_response(query, rows: [ { "date" => "01-Feb-2025" } ])
+    def fake_response(query, rows: [ { "date" => "01-Feb-2025" } ], body: { "prayerTime" => rows })
       url = URI.parse("https://www.e-solat.gov.my/index.php?#{query}")
-      instance_double(Faraday::Env, url: url, response_headers: {}, body: { "prayerTime" => rows }.to_json)
+      instance_double(Faraday::Env, url: url, response_headers: {}, body: body.to_json)
     end
 
     it "computes the monthly expiry from the request's own year param, not the current year" do
@@ -211,25 +211,44 @@ RSpec.describe Jakim::PrayerTime do
 
       resource.send(:set_cache_header, :monthly, response)
 
-      expect(response.response_headers["Expires"]).to eq(Date.new(2025, 2, 1).to_time.end_of_month.iso8601)
+      expect(response.response_headers["Expires"]).to eq("2025-02-28T23:59:59+08:00")
     end
 
     it "falls back to the current year for monthly when no year param is present" do
+      travel_to Time.utc(2025, 12, 31, 17, 0)
       response = fake_response("period=month&zone=SGR01&month=2",
-                               rows: [ { "date" => "01-Feb-#{Date.current.year}" } ])
+                               rows: [ { "date" => "01-Feb-2026" } ])
 
       resource.send(:set_cache_header, :monthly, response)
 
-      expected = Date.new(Date.current.year, 2, 1).to_time.end_of_month.iso8601
-      expect(response.response_headers["Expires"]).to eq(expected)
+      expect(response.response_headers["Expires"]).to eq("2026-02-28T23:59:59+08:00")
     end
 
-    it "sets the daily expiry to the end of today regardless of query params" do
-      response = fake_response("period=today&zone=SGR01")
+    it "expires a daily answer at the end of the day in Malaysia" do
+      travel_to Time.utc(2026, 12, 26, 15, 30) # 23:30 in Malaysia
+      response = fake_response("period=today&zone=SGR01", rows: [ { "date" => "26-Dis-2026" } ])
 
       resource.send(:set_cache_header, :daily, response)
 
-      expect(response.response_headers["Expires"]).to eq(Time.current.end_of_day.iso8601)
+      expect(response.response_headers["Expires"]).to eq("2026-12-26T23:59:59+08:00")
+    end
+
+    it "sets no daily expiry when e-Solat answers with another day" do
+      travel_to Time.utc(2026, 12, 26, 15, 30) # 23:30 in Malaysia
+      response = fake_response("period=today&zone=SGR01", rows: [ { "date" => "25-Dis-2026" } ])
+
+      resource.send(:set_cache_header, :daily, response)
+
+      expect(response.response_headers).not_to have_key("Expires")
+    end
+
+    it "sets no daily expiry for an answer with no rows" do
+      travel_to Time.utc(2026, 12, 26, 15, 30) # 23:30 in Malaysia
+      response = fake_response("period=today&zone=SGR01", rows: { "data" => [ "none" ] })
+
+      resource.send(:set_cache_header, :daily, response)
+
+      expect(response.response_headers).not_to have_key("Expires")
     end
 
     it "sets the yearly expiry to the end of the requested year" do
@@ -237,7 +256,7 @@ RSpec.describe Jakim::PrayerTime do
 
       resource.send(:set_cache_header, :yearly, response)
 
-      expect(response.response_headers["Expires"]).to eq(Date.new(2027, 12, 31).to_time.end_of_year.iso8601)
+      expect(response.response_headers["Expires"]).to eq("2027-12-31T23:59:59+08:00")
     end
 
     it "sets no monthly expiry when e-Solat answers with another year" do
@@ -274,11 +293,21 @@ RSpec.describe Jakim::PrayerTime do
     end
 
     it "sets the islamic events expiry to the end of the current year" do
-      response = fake_response("type=all")
+      travel_to Time.utc(2026, 12, 26)
+      response = fake_response("type=all", body: { "event" => [ { "tarikh_miladi" => "27-Jun-2026" } ] })
 
       resource.send(:set_cache_header, :islamic_events, response)
 
-      expect(response.response_headers["Expires"]).to eq(Time.current.end_of_year.iso8601)
+      expect(response.response_headers["Expires"]).to eq("2026-12-31T23:59:59+08:00")
+    end
+
+    it "sets no islamic events expiry for an empty answer" do
+      travel_to Time.utc(2026, 12, 26)
+      response = fake_response("type=all", body: { "event" => [] })
+
+      resource.send(:set_cache_header, :islamic_events, response)
+
+      expect(response.response_headers).not_to have_key("Expires")
     end
   end
 
@@ -289,7 +318,7 @@ RSpec.describe Jakim::PrayerTime do
     travel_to Time.utc(2025, 2, 10)
     result = described_class.monthly(zone: "SGR01", month: 2, year: 2025)
 
-    expect(result._headers["Expires"]).to eq(Date.new(2025, 2, 1).to_time.end_of_month.iso8601)
+    expect(result._headers["Expires"]).to eq("2025-02-28T23:59:59+08:00")
   end
 
   describe "Flexirest caching" do
