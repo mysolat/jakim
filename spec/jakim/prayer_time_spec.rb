@@ -312,15 +312,15 @@ RSpec.describe Jakim::PrayerTime do
     # The month asked for is the current one: a past month's Expires date is
     # already gone, and Flexirest rightly does not store such an answer.
     it "serves a right-year answer from the cache" do
-      stub = stub_rows(Date.current.strftime("%d-%b-%Y"))
-      2.times { described_class.monthly(zone: "SGR01", month: Date.current.month, year: Date.current.year) }
+      stub = stub_rows(described_class.today.strftime("%d-%b-%Y"))
+      2.times { described_class.monthly(zone: "SGR01", month: described_class.today.month, year: described_class.today.year) }
 
       expect(stub).to have_been_requested.once
     end
 
     it "asks again after a wrong-year answer" do
-      stub = stub_rows("01-Jan-#{Date.current.year - 1}")
-      2.times { described_class.monthly(zone: "SGR01", month: 1, year: Date.current.year) }
+      stub = stub_rows("01-Jan-#{described_class.today.year - 1}")
+      2.times { described_class.monthly(zone: "SGR01", month: 1, year: described_class.today.year) }
 
       expect(stub).to have_been_requested.twice
     end
@@ -328,7 +328,7 @@ RSpec.describe Jakim::PrayerTime do
     it "asks again for another year, which can be published at any time" do
       stub = stub_request(:post, /period=duration/)
         .to_return(status: 200, body: { "prayerTime" => [] }.to_json, headers: { "Content-Type" => "application/json" })
-      2.times { described_class.yearly(zone: "SGR01", year: Date.current.year + 1) }
+      2.times { described_class.yearly(zone: "SGR01", year: described_class.today.year + 1) }
 
       expect(stub).to have_been_requested.twice
     end

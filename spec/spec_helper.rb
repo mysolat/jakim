@@ -6,6 +6,9 @@ require "active_support/testing/time_helpers"
 
 RSpec.configure do |config|
   config.include ActiveSupport::Testing::TimeHelpers
+  # SPEC_NOW runs the whole suite at another moment (see bin/ci). An example's
+  # own travel_to still wins.
+  config.before { travel_to Time.iso8601(ENV["SPEC_NOW"]) if ENV["SPEC_NOW"] }
   config.after { travel_back }
 
   config.expect_with :rspec do |expectations|

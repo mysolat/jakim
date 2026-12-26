@@ -21,8 +21,7 @@ if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
   exit 1
 fi
 
-echo "🧪 Running specs"
-bundle exec rspec
+bin/ci
 
 echo "📦 Building $FILE"
 mkdir -p pkg

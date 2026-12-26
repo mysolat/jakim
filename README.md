@@ -114,12 +114,13 @@ The gem raises on network/API failures — rescue at your application boundary. 
 ```
 bundle install
 bundle exec rspec
+bin/ci              # every check: run it before each merge
 ```
 
 ## Release
 
 1. Bump `VERSION` in `lib/jakim/version.rb` and commit.
-2. Run `bin/release`. It runs the specs, builds `pkg/jakim-<version>.gem`, pushes it with `gem inabox`, and tags `v<version>`.
+2. Run `bin/release`. It runs `bin/ci`, builds `pkg/jakim-<version>.gem`, pushes it with `gem inabox`, and tags `v<version>`.
 3. Push the tag: `git push origin v<version>`.
 4. In solat.my, run `bundle update jakim`. The Gemfile pin `~> 0.4` accepts any 0.x from 0.4 up. Version 1.0 needs the pin changed.
 

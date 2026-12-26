@@ -1,0 +1,24 @@
+#!/bin/bash
+# Check this gem before a merge or a release: the specs at several clocks, and
+# the gem build.
+# Usage: bin/ci
+
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "🧪 Specs, UTC machine"
+TZ=UTC bundle exec rspec
+
+echo "🧪 Specs, Malaysian machine"
+TZ=Asia/Kuala_Lumpur bundle exec rspec
+
+# 17:00 UTC on 31 December is already 1 January in Malaysia.
+echo "🧪 Specs, UTC machine, new year in Malaysia"
+TZ=UTC SPEC_NOW=2026-12-31T17:00:00Z bundle exec rspec
+
+echo "📦 Gem build"
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+gem build jakim.gemspec --output "$out/jakim.gem"
+
+echo "✅ bin/ci passed"
