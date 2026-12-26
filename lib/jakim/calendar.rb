@@ -38,7 +38,9 @@ module Jakim
     end
 
     def self.yearly_days(zone, year)
-      Array(PrayerTime.yearly(zone: zone, year: year).as_json["prayerTime"])
+      # With no rows e-Solat sends a Hash here, not a list.
+      rows = PrayerTime.yearly(zone: zone, year: year).as_json["prayerTime"]
+      rows.is_a?(Array) ? rows : []
     end
     private_class_method :yearly_days
   end

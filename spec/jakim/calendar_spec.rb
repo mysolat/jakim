@@ -28,10 +28,24 @@ RSpec.describe Jakim::Calendar do
         )
     end
 
+    # Any year but the current one is asked for by duration.
+    def stub_duration(year, prayer_time, status: "OK!")
+      stub_request(:post, %r{\Ahttps://www\.e-solat\.gov\.my/index\.php})
+        .with(query: hash_including("period" => "duration"),
+              body: { "datestart" => "#{year}-01-01", "dateend" => "#{year}-12-31" })
+        .to_return(
+          status: 200,
+          body: { "prayerTime" => prayer_time, "status" => status }.to_json,
+          headers: { "Content-Type" => "application/json" }
+        )
+    end
+
+    before { travel_to Time.utc(2026, 1, 5) }
+
     it "collects a hijri month that straddles two gregorian years, deduped and hijri-sorted" do
       # Hijri 1447-07 estimate: (1447*0.970229+621.567).floor = 2025.
       # Put days out of order and duplicated across the two feeds.
-      stub_yearly(2025, [
+      stub_duration(2025, [
         day("30-Dec-2025", "1447-07-10"),
         day("31-Dec-2025", "1447-07-11"),
         day("01-Dec-2025", "1447-06-29") # other month, filtered out
@@ -46,6 +60,17 @@ RSpec.describe Jakim::Calendar do
 
       expect(days.map { |d| d["hijri"] }).to eq(["1447-07-10", "1447-07-11", "1447-07-12"])
       expect(days.map { |d| d["date"] }).to eq(["30-Dec-2025", "31-Dec-2025", "01-Jan-2026"])
+    end
+
+    it "answers with this year's days while next year is not published" do
+      # Hijri 1448-07 estimate: 2026 and 2027. With no rows e-Solat sends a
+      # Hash under prayerTime, not a list.
+      stub_yearly(2026, [ day("31-Dis-2026", "1448-07-21") ])
+      stub_duration(2027, { "data" => [ "No data available for the current request" ] }, status: "NO_RECORD!")
+
+      days = described_class.hijri_month(zone: "WLY01", hijri_year: 1448, hijri_month: 7)
+
+      expect(days.map { |d| d["date"] }).to eq([ "31-Dis-2026" ])
     end
   end
 

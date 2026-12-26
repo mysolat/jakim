@@ -27,10 +27,23 @@ In CI and Docker, set `BUNDLE_RUBYGEMS__LABS__MY=user:password` instead. Use a r
 ```ruby
 Jakim::PrayerTime.daily(zone: "WLY01")                         # today's prayer times
 Jakim::PrayerTime.monthly(zone: "SGR01", month: 2, year: 2025) # every day of a month
-Jakim::PrayerTime.yearly(zone: "JHR01", year: 2025)            # every day of a year
+Jakim::PrayerTime.yearly(zone: "JHR01", year: 2027)            # every day of a year
+Jakim::PrayerTime.weekly(zone: "JHR01", week: 5, year: 2027)   # an ISO week, Monday to Sunday
+Jakim::PrayerTime.duration(zone: "JHR01", datestart: "2027-01-05", dateend: "2027-01-09") # any span inside one year
 ```
 
-Results are Flexirest objects mirroring the e-Solat JSON (`result.prayerTime`, `result.status`, ...). Zone codes are upcased automatically. Each response carries an `Expires` header (`result._headers["Expires"]`) computed from the requested period — end of day for `daily`, end of the requested month/year for `monthly`/`yearly` — useful for HTTP caching.
+e-Solat's `month` and `year` periods ignore the year and answer with the current one. For any other year, `monthly` and `yearly` send `period=duration` instead, which honours the year. The current year is taken from Malaysian time.
+
+`weekly` always uses `duration`. `year` is the ISO week year, so week 53 of 2026 runs from 28 December 2026 to 3 January 2027. The gem joins the two years, and leaves out a half that is not published. A week the year does not have raises `Date::Error`.
+
+Leave out `year`, `month` or `week` to get the current one.
+
+- **Years held:** on 2026-12-26 e-Solat had rows for 2023 to 2027 and none for 2028.
+- **No rows:** `status` is `"NO_RECORD!"` and `prayerTime` is an object, not a list. Check the status before you read the rows.
+- **Span over a new year:** e-Solat answers 500. Ask for each year on its own.
+- **Differences:** a `duration` answer has no `bearing`, its `periodType` is `"duration"`, and Flexirest does not cache it.
+
+Results are Flexirest objects mirroring the e-Solat JSON (`result.prayerTime`, `result.status`, ...). Zone codes are upcased automatically. Answers for the current year carry an `Expires` header (`result._headers["Expires"]`) computed from the requested period — end of day for `daily`, end of the requested month/year for `monthly`/`yearly` — useful for HTTP caching. Answers for another year keep e-Solat's own headers.
 
 A browser `User-Agent` is sent on every request; e-Solat blocks default HTTP clients.
 

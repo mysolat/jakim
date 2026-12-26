@@ -9,9 +9,71 @@ module Jakim
     get :daily, "", defaults: { r: "esolatApi/TakwimSolat", period: "today", zone: "SGR01" }
     get :monthly, "", defaults: { r: "esolatApi/TakwimSolat", period: "month", zone: "SGR01", month: Time.current.month }
     get :yearly, "", defaults: { r: "esolatApi/TakwimSolat", period: "year", zone: "SGR01", year: Time.current.year }
+    # Any span of days inside one gregorian year, and the only period that
+    # honours the year. e-Solat answers 500 to a span over a new year. It
+    # reads the zone from the query string and the dates from the form body.
+    post :duration, "?r=esolatApi/TakwimSolat&period=duration&zone=:zone", defaults: { zone: "SGR01" }
     # Mapped here so it shares the resource hooks, but exposed publicly via
     # Jakim::Calendar.islamic_events.
     get :islamic_events, "", defaults: { r: "esolatApi/islamicevent", type: "all" }
+
+    # e-Solat's month and year periods ignore the year they are asked for and
+    # answer with the current one. Any other year is asked for by duration.
+    # Prepended, so `super` is the mapped request.
+    module OtherYears
+      def monthly(options = {})
+        today = Jakim::PrayerTime.today
+        year = (options[:year].presence || today.year).to_i
+        month = (options[:month].presence || today.month).to_i
+        return super(options.merge(year: year, month: month)) if year == today.year
+
+        span(options, Date.new(year, month, 1).all_month)
+      end
+
+      def yearly(options = {})
+        today = Jakim::PrayerTime.today
+        year = (options[:year].presence || today.year).to_i
+        return super(options.merge(year: year)) if year == today.year
+
+        span(options, Date.new(year, 1, 1).all_year)
+      end
+
+      # The zone is in the mapped URL, which is built before any before_request
+      # hook runs, so it is upcased here.
+      def duration(options = {})
+        zone = options[:zone]
+        super(zone ? options.merge(zone: zone.upcase) : options)
+      end
+
+      private
+
+      def span(options, days)
+        duration(**options.slice(:zone), datestart: days.first.iso8601, dateend: days.last.iso8601)
+      end
+    end
+    singleton_class.prepend OtherYears
+
+    # An ISO week, Monday to Sunday. `year` is the ISO week year, so week 53 of
+    # 2026 ends on 3 January 2027. Always asked for by duration: e-Solat's own
+    # week period takes no week or year. A week over a new year takes one
+    # request per year, joined into one answer. A half with no rows is left
+    # out. Raises Date::Error for a week the year does not have.
+    def self.weekly(options = {})
+      year = (options[:year].presence || today.cwyear).to_i
+      week = (options[:week].presence || today.cweek).to_i
+      halves = Date.commercial(year, week).all_week(:monday).group_by(&:year).values
+      answers = halves.map { |days| span(options, days) }
+
+      # With no rows prayerTime is an object, not a list.
+      first, *rest = answers.select { |answer| answer.prayerTime.is_a?(Flexirest::ResultIterator) }
+      rest.each { |answer| answer.prayerTime.each { |day| first.prayerTime << day } }
+      first || answers.first
+    end
+
+    # Today in Malaysia, whose year is the one e-Solat answers with.
+    def self.today
+      Time.now.getlocal("+08:00").to_date
+    end
 
     before_request :set_user_agent
     before_request :upcase_zone
@@ -54,12 +116,11 @@ module Jakim
       response.response_headers["Expires"] = expiry.iso8601 if expiry
     end
 
-    # e-Solat ignores the year it is asked for and answers with the current
-    # one: January 2027 asked for in 2026 comes back as January 2026. Kept
-    # until the end of the period asked for, that answer would be served all
-    # through it. So only an answer whose every row is in the requested year
-    # is cached. An empty answer is not cached either: it is what an
-    # unpublished period looks like, and caching it would hide the publish.
+    # e-Solat's month and year periods answer with e-Solat's current year. Just
+    # after a new year that can still be the old one. Kept until the end of the
+    # period asked for, that answer would be served all through it. So only an
+    # answer whose every row is in the requested year is cached. An empty
+    # answer is not cached either: it can be a hiccup.
     def rows_in_year?(response, year)
       rows = JSON.parse(response.body.to_s)["prayerTime"]
       rows.is_a?(Array) && rows.any? &&

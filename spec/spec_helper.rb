@@ -2,8 +2,12 @@
 
 require "jakim"
 require "webmock/rspec"
+require "active_support/testing/time_helpers"
 
 RSpec.configure do |config|
+  config.include ActiveSupport::Testing::TimeHelpers
+  config.after { travel_back }
+
   config.expect_with :rspec do |expectations|
     expectations.include_chain_clauses_in_custom_matcher_descriptions = true
   end
