@@ -49,7 +49,7 @@ A browser `User-Agent` is sent on every request; e-Solat blocks default HTTP cli
 
 ### Zones and locations (`Jakim::Location`)
 
-All 219 JAKIM sub-locations with state, zone code, and coordinates — no network calls.
+All 221 JAKIM sub-locations with state, zone code, and coordinates — no network calls.
 
 ```ruby
 Jakim::Location.all                        # every row, string keys
@@ -59,19 +59,25 @@ Jakim::Location.find_by_name("kuala-lumpur") # slug or state name => "WLY01"
 Jakim::Location.valid_name?("atlantis")    # => false
 
 Jakim::Location.nearest_zone(3.139, 101.686)
-# => ["SGR01", 4.36]   (zone code, distance in km to nearest zone centroid)
+# => ["WLY01", 11.84] (zone code, distance in km to nearest zone centroid)
 
-Jakim::Location.nearest_in_zone("SGR01", 3.07, 101.49)
-# => { "state" => "Selangor", "code" => "SGR01", "location" => "Shah Alam", ... }
+Jakim::Location.nearest_in_zone("SGR03", 3.07, 101.49)
+# => { "state" => "Selangor", "code" => "SGR03", "location" => "Shah Alam", ... }
 
-Jakim::Location.find_in_zone("SGR01", "shah alam")
+Jakim::Location.find_in_zone("SGR03", "shah alam")
 # => the same row; nil when the name belongs to another zone or names no
 #    sub-location at all (a state label, say)
 ```
 
-`nearest_zone` returns `nil` for invalid coordinates. Note the example: central Kuala Lumpur resolves to SGR01 because Selangor's centroid happens to be closer — a centroid-averaging artifact. Use `Jakim::Zone.nearest` to find a zone.
+`nearest_zone` returns `nil` for invalid coordinates. It compares averages of towns, so it can name a neighbour near a border. Use `Jakim::Zone.nearest` to find a zone.
 
-`nearest_in_zone` answers the other half of "where am I": a zone code covers several towns at once — SGR01 alone spans Gombak, Hulu Selangor, Rawang, Hulu Langat, Sepang, Petaling and Shah Alam — so a resolved zone still needs a name. Pair it with `Jakim::Zone.detect`, whose polygons are administrative *districts*: Shah Alam has none of its own and sits inside Petaling, so a coordinate there detects as `"Petaling"` until `nearest_in_zone` re-labels it.
+`nearest_in_zone` answers the other half of "where am I": a zone code covers several towns at once — SGR03 holds Petaling and Shah Alam — so a resolved zone still needs a name. Pair it with `Jakim::Zone.detect`, whose polygons are administrative *districts*: Shah Alam has none of its own and sits inside Petaling, so a coordinate there detects as `"Petaling"` until `nearest_in_zone` re-labels it.
+
+JAKIM reused zone codes on 1 January 2027: SGR03 was Klang and is now Petaling. Pass a zone saved before then through `current_zone` with its town. A saved code without a town is ambiguous, so ask again.
+
+```ruby
+Jakim::Location.current_zone("SGR03", "Klang") # => "SGR08"
+```
 
 ### GPS zone detection (`Jakim::Zone`)
 
@@ -86,12 +92,12 @@ Jakim::Zone.detect(0.0, 90.0)   # outside Malaysia
 
 # The zone at the point, or the one with the nearest boundary
 Jakim::Zone.nearest(2.60, 101.68)
-# => { "code" => "SGR01", "name" => "Sepang", "state" => "SGR", "distance_km" => 0.93 }
+# => { "code" => "SGR05", "name" => "Sepang", "state" => "SGR", "distance_km" => 0.93 }
 
 Jakim::Zone.geojson_path        # path to the bundled jakim.geojson (~0.8 MB)
 ```
 
-`nearest` returns `detect`'s answer plus `distance_km`, which is `0.0` inside a polygon. It has no cutoff, so a point in another country still gets a zone. It returns `nil` for invalid coordinates. `Zone.nearest` never answers with a zone that has no polygon: KDH07, PHG05, PRK07, SBH06 and SWK09.
+`nearest` returns `detect`'s answer plus `distance_km`, which is `0.0` inside a polygon. It has no cutoff, so a point in another country still gets a zone. It returns `nil` for invalid coordinates. `Zone.nearest` never answers with a zone that has no polygon: KDH07, PHG05, PRK07, SBH06, SWK01 and SWK02.
 
 String coordinates (e.g. request params) are accepted. Recommended pattern: call `Zone.nearest`, reject a distance over your own limit, then name the place with `Jakim::Location.nearest_in_zone`. The polygon properties carry names and states of their own (`"W.P. Kuala Lumpur"`, `"KUL"`) that appear nowhere in `Location.all`, so re-labelling also keeps detection speaking the same vocabulary as the location list.
 

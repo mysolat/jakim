@@ -31,7 +31,7 @@ module Jakim
     # plus "distance_km" to that boundary, 0.0 inside a polygon.
     #
     #   Jakim::Zone.nearest(2.60, 101.68)
-    #   # => { "code" => "SGR01", "name" => "Sepang", "state" => "SGR", "distance_km" => 0.93 }
+    #   # => { "code" => "SGR05", "name" => "Sepang", "state" => "SGR", "distance_km" => 0.93 }
     #
     # There is no cutoff: a point in another country still gets a zone, so
     # check the distance. Returns nil for invalid coordinates.

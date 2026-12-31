@@ -37,6 +37,33 @@ RSpec.describe Jakim::Zone do
       end
     end
 
+    # Zones JAKIM split or renumbered on 1 January 2027.
+    {
+      "Kuala Kubu Bharu" => [ 3.5636, 101.6590, "SGR01" ],
+      "Batu Caves" => [ 3.2379, 101.6840, "SGR02" ],
+      "Shah Alam" => [ 3.0733, 101.5185, "SGR03" ],
+      "Kajang" => [ 2.9927, 101.7909, "SGR04" ],
+      "KLIA" => [ 2.7433, 101.6981, "SGR05" ],
+      "Sabak Bernam" => [ 3.678777, 100.990592, "SGR06" ],
+      "Kuala Selangor" => [ 3.340184, 101.249762, "SGR07" ],
+      "Klang" => [ 3.044917, 101.445562, "SGR08" ],
+      "Banting" => [ 2.8136, 101.5019, "SGR09" ],
+      "Limbang" => [ 4.755032, 115.008146, "SWK03" ],
+      "Belaga" => [ 3.200278, 113.934714, "SWK04" ],
+      "Miri" => [ 4.399493, 113.991383, "SWK05" ],
+      "Bintulu" => [ 3.171322, 113.041907, "SWK06" ],
+      "Kapit" => [ 1.995115, 112.933085, "SWK07" ],
+      "Sibu" => [ 2.287284, 111.830535, "SWK08" ],
+      "Sarikei" => [ 2.131703, 111.523728, "SWK09" ],
+      "Sri Aman" => [ 1.237031, 111.462079, "SWK10" ],
+      "Serian" => [ 1.167035, 110.566506, "SWK11" ],
+      "Kuching" => [ 1.56, 110.345, "SWK12" ]
+    }.each do |town, (lat, lng, code)|
+      it "resolves #{town} to #{code}" do
+        expect(described_class.detect(lat, lng)).to include("code" => code)
+      end
+    end
+
     # Circles around the highland places JAKIM names (data/SOURCES.md).
     {
       "Genting Highlands" => [ 3.42368, 101.79340, "PHG06", "Genting Highlands" ],
@@ -68,10 +95,10 @@ RSpec.describe Jakim::Zone do
       expect(described_class.detect(3.4110, 101.8200)).to include("code" => "PHG05")
     end
 
-    it "resolves Bukit Mabong, split out of Kapit district, to SWK04 like Kapit" do
+    it "resolves Bukit Mabong, split out of Kapit district, to SWK07 like Kapit" do
       feature = JSON.parse(File.read(File.expand_path("../../data/jakim.geojson", __dir__)))["features"]
         .find { |f| f["properties"]["name"] == "Bukit Mabong" }
-      expect(feature["properties"]["jakim_code"]).to eq("SWK04")
+      expect(feature["properties"]["jakim_code"]).to eq("SWK07")
     end
 
     it "returns nil for open ocean far from Malaysia" do
@@ -96,7 +123,7 @@ RSpec.describe Jakim::Zone do
 
     it "gives Bagan Lalang beach the zone across the nearest boundary" do
       result = described_class.nearest(2.60, 101.68)
-      expect(result).to include("code" => "SGR01")
+      expect(result).to include("code" => "SGR05")
       expect(result["distance_km"]).to be_within(0.05).of(0.93)
     end
 

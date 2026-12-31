@@ -4,8 +4,8 @@ require "spec_helper"
 
 RSpec.describe Jakim::Location do
   describe ".data" do
-    it "has 219 frozen rows with the expected keys" do
-      expect(described_class.data.size).to eq(219)
+    it "has 221 frozen rows with the expected keys" do
+      expect(described_class.data.size).to eq(221)
       expect(described_class.data).to be_frozen
       expect(described_class.data).to all(be_frozen)
       expect(described_class.data.first.keys).to contain_exactly(:state, :code, :location, :latitude, :longitude)
@@ -31,14 +31,14 @@ RSpec.describe Jakim::Location do
         "JHR03" => [ "Pontian" ],
         "JHR04" => [ "Gemas" ],
         "KDH05" => [ "Bandar Baharu" ],
-        "SBH01" => [ "Tambisan" ],
         "SBH02" => [ "Sandakan Barat" ],
         "SBH03" => [ "Semporna", "Tawau Timur" ],
         "SBH04" => [ "Bandar Tawau" ],
-        "SWK04" => [ "Igan" ],
-        "SWK05" => [ "Rajang" ],
-        "SWK07" => [ "Meludam" ],
-        "SWK09" => [ "Zon Khas" ]
+        "SWK01" => [ "Bario", "Bakelalan" ],
+        "SWK02" => [ "Merapok" ],
+        "SWK08" => [ "Igan" ],
+        "SWK09" => [ "Rajang" ],
+        "SWK11" => [ "Meludam" ]
       }
     end
 
@@ -106,6 +106,13 @@ RSpec.describe Jakim::Location do
       expect(codes).to include("JHR01", "PHG07", "WLY01", "WLY02")
       expect(codes.uniq).to eq(codes)
     end
+
+    # e-Solat's list on 1 January 2027.
+    it "has the 69 zones JAKIM lists" do
+      sizes = described_class.codes.map { |code| code[0, 3] }.tally
+      expect(sizes).to eq("JHR" => 4, "KDH" => 7, "KTN" => 2, "MLK" => 1, "NGS" => 3, "PHG" => 7, "PLS" => 1, "PNG" => 1,
+        "PRK" => 7, "SBH" => 9, "SGR" => 9, "SWK" => 12, "TRG" => 4, "WLY" => 2)
+    end
   end
 
   describe ".nearest_zone" do
@@ -123,11 +130,11 @@ RSpec.describe Jakim::Location do
   describe ".nearest_in_zone" do
     # Shah Alam Seksyen 7. Shah Alam has no boundary polygon of its own — it
     # sits inside the Petaling district — so this is the coordinate Zone.detect
-    # labels "Petaling" despite Shah Alam being a named SGR01 sub-location.
+    # labels "Petaling" despite Shah Alam being a named SGR03 sub-location.
     let(:shah_alam) { [3.0700, 101.4900] }
 
     it "returns the closest sub-location of the zone" do
-      location = described_class.nearest_in_zone("SGR01", *shah_alam)
+      location = described_class.nearest_in_zone("SGR03", *shah_alam)
 
       expect(location["location"]).to eq("Shah Alam")
       expect(location["state"]).to eq("Selangor")
@@ -135,17 +142,17 @@ RSpec.describe Jakim::Location do
 
     it "still returns the neighbouring town when that one is closer" do
       # Petaling Jaya: ~4km from the Petaling centroid, ~12km from Shah Alam.
-      expect(described_class.nearest_in_zone("SGR01", 3.1073, 101.6067)["location"])
+      expect(described_class.nearest_in_zone("SGR03", 3.1073, 101.6067)["location"])
         .to eq("Petaling")
     end
 
     it "never leaves the zone it was given" do
-      # Klang is nearer to these coordinates than any SGR01 row, but it is SGR03.
-      expect(described_class.nearest_in_zone("SGR01", 3.0449, 101.4455)["code"]).to eq("SGR01")
+      # Klang is nearer to these coordinates than any SGR03 row, but it is SGR08.
+      expect(described_class.nearest_in_zone("SGR03", 3.0449, 101.4455)["code"]).to eq("SGR03")
     end
 
     it "accepts string coordinates" do
-      expect(described_class.nearest_in_zone("SGR01", "3.0700", "101.4900")["location"])
+      expect(described_class.nearest_in_zone("SGR03", "3.0700", "101.4900")["location"])
         .to eq("Shah Alam")
     end
 
@@ -154,13 +161,13 @@ RSpec.describe Jakim::Location do
     end
 
     it "returns nil for invalid coordinates" do
-      expect(described_class.nearest_in_zone("SGR01", "abc", nil)).to be_nil
+      expect(described_class.nearest_in_zone("SGR03", "abc", nil)).to be_nil
     end
   end
 
   describe ".find_in_zone" do
     it "finds a sub-location by name, ignoring case and surrounding space" do
-      expect(described_class.find_in_zone("SGR01", " shah alam ")["location"]).to eq("Shah Alam")
+      expect(described_class.find_in_zone("SGR03", " shah alam ")["location"]).to eq("Shah Alam")
     end
 
     it "returns nil when the name belongs to another zone" do
@@ -172,8 +179,8 @@ RSpec.describe Jakim::Location do
     end
 
     it "returns nil for a blank name" do
-      expect(described_class.find_in_zone("SGR01", nil)).to be_nil
-      expect(described_class.find_in_zone("SGR01", "  ")).to be_nil
+      expect(described_class.find_in_zone("SGR03", nil)).to be_nil
+      expect(described_class.find_in_zone("SGR03", "  ")).to be_nil
     end
 
     it "finds a row by a former spelling, under its current name" do
@@ -181,7 +188,7 @@ RSpec.describe Jakim::Location do
     end
 
     it "applies a former spelling only in its own zone" do
-      expect(described_class.find_in_zone("SWK01", "Terusan")["location"]).to eq("Trusan")
+      expect(described_class.find_in_zone("SWK03", "Terusan")["location"]).to eq("Trusan")
       expect(described_class.find_in_zone("SBH02", "Terusan")["location"]).to eq("Terusan")
     end
   end
@@ -217,6 +224,18 @@ RSpec.describe Jakim::Location do
       expect(described_class.current_zone("PHG02", "Kuantan")).to eq("PHG02")
       expect(described_class.current_zone("PHG07", "Rompin")).to eq("PHG07")
       expect(described_class.current_zone("SGR01", nil)).to eq("SGR01")
+    end
+
+    # JAKIM reused these codes on 1 January 2027.
+    {
+      [ "SGR01", "Shah Alam" ] => "SGR03", [ "SGR02", "Sabak Bernam" ] => "SGR06", [ "SGR03", "Klang" ] => "SGR08",
+      [ "SWK01", "Terusan" ] => "SWK03", [ "SWK03", "Bintulu" ] => "SWK06", [ "SWK04", "Sibu" ] => "SWK08",
+      [ "SWK05", "Bitangor" ] => "SWK09", [ "SWK08", "Kuching" ] => "SWK12", [ "SWK09", "Zon Khas" ] => "SWK02"
+    }.each do |(code, town), current|
+      it "moves #{town} from #{code} to #{current}, once" do
+        expect(described_class.current_zone(code, town)).to eq(current)
+        expect(described_class.current_zone(current, town)).to eq(current)
+      end
     end
   end
 
