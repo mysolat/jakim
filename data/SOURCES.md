@@ -18,7 +18,7 @@ Garam, Sukau and Temanggong in SBH01, but publishes no line between them.
 - **DOSM** electoral_1_dun, Department of Statistics Malaysia Open Data License,
   clipped. DOSM does not endorse this gem.
   <https://raw.githubusercontent.com/dosm-malaysia/data-open/main/datasets/geodata/electoral_1_dun.geojson>
-- **Zone list:** <https://www.e-solat.gov.my>, fetched 2026-12-27.
+- **Zone list:** <https://www.e-solat.gov.my>, fetched 2027-01-01.
 
 ## Highland circles
 
@@ -44,5 +44,6 @@ approved the sizes on 2026-12-27, after a religious review.
 - JAKIM does not say whether Bukit Tinggi includes the resort.
 - The circles come first in the file, because `Jakim::Zone.detect` returns the
   first match. The districts under them are not cut.
-- SWK09 (Kampung Patarikan) has no polygon: its location was not found.
+- SWK01 (Bario, Bakelalan) and SWK02 (Merapok) have no polygon: JAKIM publishes
+  no border. `Jakim::Zone.detect` answers SWK05 or SWK03 there.
 - Centres: © OpenStreetMap contributors, <https://www.openstreetmap.org/copyright>.

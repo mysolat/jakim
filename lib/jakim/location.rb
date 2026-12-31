@@ -39,7 +39,7 @@ module Jakim
     # given coordinates, along with the distance in kilometres.
     #
     #   zone, dist = Jakim::Location.nearest_zone(3.139, 101.686)
-    #   # => ["SGR01", 4.36]
+    #   # => ["WLY01", 11.84]
     #
     # Use Zone.nearest for a zone, because this method compares averages of towns.
     #
@@ -75,11 +75,11 @@ module Jakim
 
     # The sub-location of `code` closest to the point.
     #
-    #   Jakim::Location.nearest_in_zone("SGR01", 3.07, 101.49)
-    #   # => { "state" => "Selangor", "code" => "SGR01", "location" => "Shah Alam", ... }
+    #   Jakim::Location.nearest_in_zone("SGR03", 3.07, 101.49)
+    #   # => { "state" => "Selangor", "code" => "SGR03", "location" => "Shah Alam", ... }
     #
-    # A zone code covers several towns at once — SGR01 alone spans Gombak,
-    # Hulu Selangor, Rawang, Hulu Langat, Sepang, Petaling and Shah Alam — so
+    # A zone code covers several towns at once — SWK08 alone spans Sibu,
+    # Kanowit, Dalat, Oya, Igan and Balingian — so
     # resolving a zone only half-answers "where am I". Use this to name the
     # answer: Zone.detect reports the *administrative district* containing a
     # point, and Shah Alam has no district of its own (it sits inside
@@ -116,8 +116,9 @@ module Jakim
       "KDH05" => { "Bandar Bahru" => "Bandar Baharu" },
       "KTN01" => { "Kota Bahru" => "Kota Bharu" },
       "SBH09" => { "Long Pa Sia" => "Long Pasia" },
-      "SWK01" => { "Terusan" => "Trusan" },
-      "SWK05" => { "Bitangor" => "Bintangor" }
+      "SWK02" => { "Zon Khas" => "Merapok" },
+      "SWK03" => { "Terusan" => "Trusan" },
+      "SWK09" => { "Bitangor" => "Bintangor" }
     }.freeze
 
     # The current spelling of `name` in zone `code`: the name itself, stripped,
@@ -132,8 +133,61 @@ module Jakim
     # Towns JAKIM moved to another zone, per former zone, mapped to the zone
     # they are in now. A zone and town remembered before the move would
     # otherwise keep the old zone's times.
+    #
+    # On 1 January 2027 JAKIM split Selangor into nine zones and Sarawak into
+    # twelve, and gave the old codes to other districts. A code saved before then
+    # needs its town: SGR03 was Klang and is now Petaling. No town here is in its
+    # former zone now, so a pair can be looked up any number of times.
     FORMER_ZONES = {
-      "PHG02" => { "Rompin" => "PHG07" }
+      "PHG02" => {
+        "Rompin" => "PHG07"
+      },
+      "SBH01" => {
+        "Tambisan" => "SBH03"
+      },
+      "SGR01" => {
+        "Gombak" => "SGR02", "Rawang" => "SGR02",
+        "Petaling" => "SGR03", "Shah Alam" => "SGR03",
+        "Hulu Langat" => "SGR04",
+        "Sepang" => "SGR05"
+      },
+      "SGR02" => {
+        "Sabak Bernam" => "SGR06",
+        "Kuala Selangor" => "SGR07"
+      },
+      "SGR03" => {
+        "Klang" => "SGR08",
+        "Kuala Langat" => "SGR09"
+      },
+      "SWK01" => {
+        "Limbang" => "SWK03", "Sundar" => "SWK03", "Trusan" => "SWK03", "Lawas" => "SWK03", "Terusan" => "SWK03"
+      },
+      "SWK02" => {
+        "Niah" => "SWK05", "Sibuti" => "SWK05", "Miri" => "SWK05", "Bekenu" => "SWK05", "Marudi" => "SWK05"
+      },
+      "SWK03" => {
+        "Belaga" => "SWK04",
+        "Sebauh" => "SWK06", "Bintulu" => "SWK06", "Tatau" => "SWK06"
+      },
+      "SWK04" => {
+        "Song" => "SWK07", "Kapit" => "SWK07",
+        "Balingian" => "SWK08", "Igan" => "SWK08", "Kanowit" => "SWK08", "Sibu" => "SWK08", "Dalat" => "SWK08", "Oya" => "SWK08"
+      },
+      "SWK05" => {
+        "Belawai" => "SWK09", "Matu" => "SWK09", "Daro" => "SWK09", "Sarikei" => "SWK09", "Julau" => "SWK09", "Bintangor" => "SWK09", "Rajang" => "SWK09", "Bitangor" => "SWK09"
+      },
+      "SWK06" => {
+        "Kabong" => "SWK10", "Lingga" => "SWK10", "Sri Aman" => "SWK10", "Engkelili" => "SWK10", "Betong" => "SWK10", "Spaoh" => "SWK10", "Pusa" => "SWK10", "Saratok" => "SWK10", "Roban" => "SWK10", "Debak" => "SWK10"
+      },
+      "SWK07" => {
+        "Samarahan" => "SWK11", "Simunjan" => "SWK11", "Serian" => "SWK11", "Sebuyau" => "SWK11", "Meludam" => "SWK11"
+      },
+      "SWK08" => {
+        "Kuching" => "SWK12", "Bau" => "SWK12", "Lundu" => "SWK12", "Sematan" => "SWK12"
+      },
+      "SWK09" => {
+        "Zon Khas" => "SWK02"
+      }
     }.freeze
 
     # The zone town `name` is in now, if JAKIM moved it out of `code`, else
@@ -263,7 +317,7 @@ module Jakim
     { state: "Sabah", code: "SBH01", location: "Bukit Garam", latitude: "5.500122", longitude: "117.837606" }.freeze,
     { state: "Sabah", code: "SBH01", location: "Semawang", latitude: "5.916667", longitude: "117.766666" }.freeze,
     { state: "Sabah", code: "SBH01", location: "Temanggong", latitude: "5.401308", longitude: "118.659336" }.freeze,
-    { state: "Sabah", code: "SBH01", location: "Tambisan", latitude: "5.450148", longitude: "119.109986" }.freeze,
+    { state: "Sabah", code: "SBH03", location: "Tambisan", latitude: "5.450148", longitude: "119.109986" }.freeze,
     { state: "Sabah", code: "SBH02", location: "Pinangah", latitude: "4.990731", longitude: "116.832411" }.freeze,
     { state: "Sabah", code: "SBH02", location: "Terusan", latitude: "6.426081", longitude: "117.687599" }.freeze,
     { state: "Sabah", code: "SBH02", location: "Beluran", latitude: "5.702070", longitude: "117.401544" }.freeze,
@@ -307,65 +361,67 @@ module Jakim
     { state: "Sabah", code: "SBH04", location: "Tawau Barat", latitude: "4.487002", longitude: "117.307201" }.freeze,
     { state: "Sabah", code: "SBH07", location: "Putatan", latitude: "5.876932", longitude: "116.058926" }.freeze,
     { state: "Sabah", code: "SBH07", location: "Pantai Barat", latitude: "6.083333", longitude: "116.500000" }.freeze,
-    { state: "Sarawak", code: "SWK01", location: "Limbang", latitude: "4.755032", longitude: "115.008146" }.freeze,
-    { state: "Sarawak", code: "SWK01", location: "Sundar", latitude: "4.887442", longitude: "115.226701" }.freeze,
-    { state: "Sarawak", code: "SWK01", location: "Trusan", latitude: "4.283333", longitude: "115.616666" }.freeze,
-    { state: "Sarawak", code: "SWK01", location: "Lawas", latitude: "4.834950", longitude: "115.393738" }.freeze,
-    { state: "Sarawak", code: "SWK02", location: "Niah", latitude: "3.866516", longitude: "113.730859" }.freeze,
-    { state: "Sarawak", code: "SWK03", location: "Belaga", latitude: "3.200278", longitude: "113.934714" }.freeze,
-    { state: "Sarawak", code: "SWK02", location: "Sibuti", latitude: "4.045211", longitude: "113.799896" }.freeze,
-    { state: "Sarawak", code: "SWK02", location: "Miri", latitude: "4.399493", longitude: "113.991383" }.freeze,
-    { state: "Sarawak", code: "SWK02", location: "Bekenu", latitude: "4.058185", longitude: "113.844193" }.freeze,
-    { state: "Sarawak", code: "SWK02", location: "Marudi", latitude: "4.406340", longitude: "114.262830" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Song", latitude: "2.006440", longitude: "112.549760" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Balingian", latitude: "2.930870", longitude: "112.539540" }.freeze,
-    { state: "Sarawak", code: "SWK03", location: "Sebauh", latitude: "3.063030", longitude: "113.477610" }.freeze,
-    { state: "Sarawak", code: "SWK03", location: "Bintulu", latitude: "3.171322", longitude: "113.041907" }.freeze,
-    { state: "Sarawak", code: "SWK03", location: "Tatau", latitude: "2.878960", longitude: "112.855621" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Kapit", latitude: "1.995115", longitude: "112.933085" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Igan", latitude: "2.823991", longitude: "111.710899" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Kanowit", latitude: "2.101223", longitude: "112.153298" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Sibu", latitude: "2.287284", longitude: "111.830535" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Dalat", latitude: "2.666667", longitude: "112.083333" }.freeze,
-    { state: "Sarawak", code: "SWK04", location: "Oya", latitude: "2.858436", longitude: "111.875922" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Belawai", latitude: "2.220691", longitude: "111.218333" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Matu", latitude: "2.695497", longitude: "111.471668" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Daro", latitude: "2.527996", longitude: "111.417057" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Sarikei", latitude: "2.131703", longitude: "111.523728" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Julau", latitude: "2.024275", longitude: "111.916609" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Bintangor", latitude: "2.169966", longitude: "111.636641" }.freeze,
-    { state: "Sarawak", code: "SWK05", location: "Rajang", latitude: "2.137227", longitude: "111.224885" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Kabong", latitude: "1.803557", longitude: "111.130108" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Lingga", latitude: "1.250000", longitude: "111.166666" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Sri Aman", latitude: "1.237031", longitude: "111.462079" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Engkelili", latitude: "1.138464", longitude: "111.666259" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Betong", latitude: "1.411517", longitude: "111.528999" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Spaoh", latitude: "1.462578", longitude: "111.479364" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Pusa", latitude: "1.619999", longitude: "111.291599" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Saratok", latitude: "1.738795", longitude: "111.337840" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Roban", latitude: "1.866759", longitude: "111.334493" }.freeze,
-    { state: "Sarawak", code: "SWK06", location: "Debak", latitude: "1.562670", longitude: "111.422177" }.freeze,
-    { state: "Sarawak", code: "SWK07", location: "Samarahan", latitude: "1.442757", longitude: "110.497711" }.freeze,
-    { state: "Sarawak", code: "SWK07", location: "Simunjan", latitude: "1.072972", longitude: "110.915332" }.freeze,
-    { state: "Sarawak", code: "SWK07", location: "Serian", latitude: "1.167035", longitude: "110.566506" }.freeze,
-    { state: "Sarawak", code: "SWK07", location: "Sebuyau", latitude: "1.396803", longitude: "111.071899" }.freeze,
-    { state: "Sarawak", code: "SWK07", location: "Meludam", latitude: "1.476546", longitude: "111.213336" }.freeze,
-    { state: "Sarawak", code: "SWK08", location: "Kuching", latitude: "1.560000", longitude: "110.345000" }.freeze,
-    { state: "Sarawak", code: "SWK08", location: "Bau", latitude: "1.417224", longitude: "110.154629" }.freeze,
-    { state: "Sarawak", code: "SWK08", location: "Lundu", latitude: "1.671364", longitude: "109.851969" }.freeze,
-    { state: "Sarawak", code: "SWK08", location: "Sematan", latitude: "1.807459", longitude: "109.775842" }.freeze,
-    { state: "Sarawak", code: "SWK09", location: "Zon Khas", latitude: "4.962580", longitude: "115.554338" }.freeze,
-    { state: "Selangor", code: "SGR01", location: "Gombak", latitude: "3.253502", longitude: "101.653326" }.freeze,
+    { state: "Sarawak", code: "SWK03", location: "Limbang", latitude: "4.755032", longitude: "115.008146" }.freeze,
+    { state: "Sarawak", code: "SWK03", location: "Sundar", latitude: "4.887442", longitude: "115.226701" }.freeze,
+    { state: "Sarawak", code: "SWK03", location: "Trusan", latitude: "4.283333", longitude: "115.616666" }.freeze,
+    { state: "Sarawak", code: "SWK03", location: "Lawas", latitude: "4.834950", longitude: "115.393738" }.freeze,
+    { state: "Sarawak", code: "SWK05", location: "Niah", latitude: "3.866516", longitude: "113.730859" }.freeze,
+    { state: "Sarawak", code: "SWK04", location: "Belaga", latitude: "3.200278", longitude: "113.934714" }.freeze,
+    { state: "Sarawak", code: "SWK05", location: "Sibuti", latitude: "4.045211", longitude: "113.799896" }.freeze,
+    { state: "Sarawak", code: "SWK05", location: "Miri", latitude: "4.399493", longitude: "113.991383" }.freeze,
+    { state: "Sarawak", code: "SWK05", location: "Bekenu", latitude: "4.058185", longitude: "113.844193" }.freeze,
+    { state: "Sarawak", code: "SWK05", location: "Marudi", latitude: "4.406340", longitude: "114.262830" }.freeze,
+    { state: "Sarawak", code: "SWK07", location: "Song", latitude: "2.006440", longitude: "112.549760" }.freeze,
+    { state: "Sarawak", code: "SWK08", location: "Balingian", latitude: "2.930870", longitude: "112.539540" }.freeze,
+    { state: "Sarawak", code: "SWK06", location: "Sebauh", latitude: "3.063030", longitude: "113.477610" }.freeze,
+    { state: "Sarawak", code: "SWK06", location: "Bintulu", latitude: "3.171322", longitude: "113.041907" }.freeze,
+    { state: "Sarawak", code: "SWK06", location: "Tatau", latitude: "2.878960", longitude: "112.855621" }.freeze,
+    { state: "Sarawak", code: "SWK07", location: "Kapit", latitude: "1.995115", longitude: "112.933085" }.freeze,
+    { state: "Sarawak", code: "SWK08", location: "Igan", latitude: "2.823991", longitude: "111.710899" }.freeze,
+    { state: "Sarawak", code: "SWK08", location: "Kanowit", latitude: "2.101223", longitude: "112.153298" }.freeze,
+    { state: "Sarawak", code: "SWK08", location: "Sibu", latitude: "2.287284", longitude: "111.830535" }.freeze,
+    { state: "Sarawak", code: "SWK08", location: "Dalat", latitude: "2.666667", longitude: "112.083333" }.freeze,
+    { state: "Sarawak", code: "SWK08", location: "Oya", latitude: "2.858436", longitude: "111.875922" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Belawai", latitude: "2.220691", longitude: "111.218333" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Matu", latitude: "2.695497", longitude: "111.471668" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Daro", latitude: "2.527996", longitude: "111.417057" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Sarikei", latitude: "2.131703", longitude: "111.523728" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Julau", latitude: "2.024275", longitude: "111.916609" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Bintangor", latitude: "2.169966", longitude: "111.636641" }.freeze,
+    { state: "Sarawak", code: "SWK09", location: "Rajang", latitude: "2.137227", longitude: "111.224885" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Kabong", latitude: "1.803557", longitude: "111.130108" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Lingga", latitude: "1.250000", longitude: "111.166666" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Sri Aman", latitude: "1.237031", longitude: "111.462079" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Engkelili", latitude: "1.138464", longitude: "111.666259" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Betong", latitude: "1.411517", longitude: "111.528999" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Spaoh", latitude: "1.462578", longitude: "111.479364" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Pusa", latitude: "1.619999", longitude: "111.291599" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Saratok", latitude: "1.738795", longitude: "111.337840" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Roban", latitude: "1.866759", longitude: "111.334493" }.freeze,
+    { state: "Sarawak", code: "SWK10", location: "Debak", latitude: "1.562670", longitude: "111.422177" }.freeze,
+    { state: "Sarawak", code: "SWK11", location: "Samarahan", latitude: "1.442757", longitude: "110.497711" }.freeze,
+    { state: "Sarawak", code: "SWK11", location: "Simunjan", latitude: "1.072972", longitude: "110.915332" }.freeze,
+    { state: "Sarawak", code: "SWK11", location: "Serian", latitude: "1.167035", longitude: "110.566506" }.freeze,
+    { state: "Sarawak", code: "SWK11", location: "Sebuyau", latitude: "1.396803", longitude: "111.071899" }.freeze,
+    { state: "Sarawak", code: "SWK11", location: "Meludam", latitude: "1.476546", longitude: "111.213336" }.freeze,
+    { state: "Sarawak", code: "SWK12", location: "Kuching", latitude: "1.560000", longitude: "110.345000" }.freeze,
+    { state: "Sarawak", code: "SWK12", location: "Bau", latitude: "1.417224", longitude: "110.154629" }.freeze,
+    { state: "Sarawak", code: "SWK12", location: "Lundu", latitude: "1.671364", longitude: "109.851969" }.freeze,
+    { state: "Sarawak", code: "SWK12", location: "Sematan", latitude: "1.807459", longitude: "109.775842" }.freeze,
+    { state: "Sarawak", code: "SWK01", location: "Bario", latitude: "3.747920", longitude: "115.460371" }.freeze,
+    { state: "Sarawak", code: "SWK01", location: "Bakelalan", latitude: "3.977627", longitude: "115.619515" }.freeze,
+    { state: "Sarawak", code: "SWK02", location: "Merapok", latitude: "4.956886", longitude: "115.506384" }.freeze,
+    { state: "Selangor", code: "SGR02", location: "Gombak", latitude: "3.253502", longitude: "101.653326" }.freeze,
     { state: "Selangor", code: "SGR01", location: "Hulu Selangor", latitude: "3.560105", longitude: "101.658312" }.freeze,
-    { state: "Selangor", code: "SGR01", location: "Rawang", latitude: "3.320482", longitude: "101.575924" }.freeze,
-    { state: "Selangor", code: "SGR01", location: "Hulu Langat", latitude: "3.113117", longitude: "101.815673" }.freeze,
-    { state: "Selangor", code: "SGR01", location: "Sepang", latitude: "2.691369", longitude: "101.750527" }.freeze,
-    { state: "Selangor", code: "SGR01", location: "Petaling", latitude: "3.083333", longitude: "101.583333" }.freeze,
-    { state: "Selangor", code: "SGR01", location: "Shah Alam", latitude: "3.073281", longitude: "101.518461" }.freeze,
-    { state: "Selangor", code: "SGR02", location: "Sabak Bernam", latitude: "3.678777", longitude: "100.990592" }.freeze,
-    { state: "Selangor", code: "SGR02", location: "Kuala Selangor", latitude: "3.340184", longitude: "101.249762" }.freeze,
-    { state: "Selangor", code: "SGR03", location: "Klang", latitude: "3.044917", longitude: "101.445562" }.freeze,
-    { state: "Selangor", code: "SGR03", location: "Kuala Langat", latitude: "2.803828", longitude: "101.495070" }.freeze,
+    { state: "Selangor", code: "SGR02", location: "Rawang", latitude: "3.320482", longitude: "101.575924" }.freeze,
+    { state: "Selangor", code: "SGR04", location: "Hulu Langat", latitude: "3.113117", longitude: "101.815673" }.freeze,
+    { state: "Selangor", code: "SGR05", location: "Sepang", latitude: "2.691369", longitude: "101.750527" }.freeze,
+    { state: "Selangor", code: "SGR03", location: "Petaling", latitude: "3.083333", longitude: "101.583333" }.freeze,
+    { state: "Selangor", code: "SGR03", location: "Shah Alam", latitude: "3.073281", longitude: "101.518461" }.freeze,
+    { state: "Selangor", code: "SGR06", location: "Sabak Bernam", latitude: "3.678777", longitude: "100.990592" }.freeze,
+    { state: "Selangor", code: "SGR07", location: "Kuala Selangor", latitude: "3.340184", longitude: "101.249762" }.freeze,
+    { state: "Selangor", code: "SGR08", location: "Klang", latitude: "3.044917", longitude: "101.445562" }.freeze,
+    { state: "Selangor", code: "SGR09", location: "Kuala Langat", latitude: "2.803828", longitude: "101.495070" }.freeze,
     { state: "Terengganu", code: "TRG01", location: "Kuala Terengganu", latitude: "5.329624", longitude: "103.137014" }.freeze,
     { state: "Terengganu", code: "TRG01", location: "Marang", latitude: "5.207711", longitude: "103.204944" }.freeze,
     { state: "Terengganu", code: "TRG02", location: "Besut", latitude: "5.829012", longitude: "102.552378" }.freeze,
