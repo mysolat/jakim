@@ -23,8 +23,8 @@ RSpec.describe Jakim::Location do
 
   describe "coordinates" do
     # Towns whose point is outside their own zone's polygons, for a known
-    # reason: a highland zone with no polygon, a zone that splits a district,
-    # or a point just off the simplified coastline. Any other town here is a
+    # reason: a town on a zone border, a zone that splits a district, or a
+    # point just off the simplified coastline. Any other town here is a
     # wrong point or a wrong zone code.
     let(:known_outside) do
       {
@@ -34,11 +34,7 @@ RSpec.describe Jakim::Location do
         "SBH02" => [ "Sandakan Barat" ],
         "SBH03" => [ "Semporna", "Tawau Timur" ],
         "SBH04" => [ "Bandar Tawau" ],
-        "SWK01" => [ "Bario", "Bakelalan" ],
-        "SWK02" => [ "Merapok" ],
-        "SWK08" => [ "Igan" ],
-        "SWK09" => [ "Rajang" ],
-        "SWK11" => [ "Meludam" ]
+        "SWK09" => [ "Rajang" ]
       }
     end
 

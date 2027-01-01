@@ -90,6 +90,33 @@ RSpec.describe Jakim::Zone do
       end
     end
 
+    # Circles around the Sarawak places JAKIM names and publishes no border for.
+    {
+      "Bario" => [ 3.74792, 115.46037, "SWK01", "Bario" ],
+      "Pa Main, 12 km from Bario" => [ 3.6622, 115.5313, "SWK01", "Bario" ],
+      "Pa Mada, 18 km from Bario" => [ 3.5954, 115.5277, "SWK05", "Miri" ],
+      "Bakelalan" => [ 3.97763, 115.61952, "SWK01", "Bakelalan" ],
+      "Merapok" => [ 4.95689, 115.50638, "SWK02", "Merapok" ],
+      "Lawas" => [ 4.83495, 115.393738, "SWK03", "Lawas" ],
+      "Igan" => [ 2.82399, 111.71090, "SWK08", "Igan" ],
+      "Matu" => [ 2.695497, 111.471668, "SWK09", "Matu" ],
+      "Meludam" => [ 1.47655, 111.21334, "SWK11", "Meludam" ],
+      "Kampung Medang, 7 km from Meludam" => [ 1.5266, 111.2578, "SWK10", "Betong" ]
+    }.each do |place, (lat, lng, code, name)|
+      it "resolves #{place} to #{code}" do
+        expect(described_class.detect(lat, lng)).to include("code" => code, "name" => name)
+      end
+    end
+
+    it "stops the Merapok circle at the Sabah border" do
+      expect(described_class.detect(4.9642, 115.5071)).to include("state" => "SBH")
+    end
+
+    it "stops the circles of Bario and Bakelalan at the Indonesian border" do
+      expect(described_class.detect(3.8468, 115.6351)).to be_nil
+      expect(described_class.detect(3.9777, 115.6590)).to be_nil
+    end
+
     # 2.4 km from the Bukit Tinggi resort, and 3.3 km from Genting Highlands.
     it "gives a point in two circles the zone of the nearer centre" do
       expect(described_class.detect(3.4110, 101.8200)).to include("code" => "PHG05")
