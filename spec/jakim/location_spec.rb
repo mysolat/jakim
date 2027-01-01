@@ -230,7 +230,8 @@ RSpec.describe Jakim::Location do
     {
       [ "SGR01", "Shah Alam" ] => "SGR03", [ "SGR02", "Sabak Bernam" ] => "SGR06", [ "SGR03", "Klang" ] => "SGR08",
       [ "SWK01", "Terusan" ] => "SWK03", [ "SWK03", "Bintulu" ] => "SWK06", [ "SWK04", "Sibu" ] => "SWK08",
-      [ "SWK05", "Bitangor" ] => "SWK09", [ "SWK08", "Kuching" ] => "SWK12", [ "SWK09", "Zon Khas" ] => "SWK02"
+      [ "SWK02", "Belaga" ] => "SWK04", [ "SWK03", "Song" ] => "SWK07", [ "SWK03", "Kapit" ] => "SWK07",
+      [ "SWK03", "Balingian" ] => "SWK08", [ "SWK05", "Bitangor" ] => "SWK09", [ "SWK08", "Kuching" ] => "SWK12", [ "SWK09", "Zon Khas" ] => "SWK02"
     }.each do |(code, town), current|
       it "moves #{town} from #{code} to #{current}, once" do
         expect(described_class.current_zone(code, town)).to eq(current)
