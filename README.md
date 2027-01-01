@@ -81,7 +81,7 @@ Jakim::Location.current_zone("SGR03", "Klang") # => "SGR08"
 
 ### GPS zone detection (`Jakim::Zone`)
 
-Point-in-polygon detection against the bundled zone boundary GeoJSON — accurate near zone borders where `nearest_zone`'s centroid heuristic can pick a neighbour. Polygons are districts, except where JAKIM divides one between two zones, and circles around its highland places. The circles are an estimate. See `data/SOURCES.md`.
+Point-in-polygon detection against the bundled zone boundary GeoJSON — accurate near zone borders where `nearest_zone`'s centroid heuristic can pick a neighbour. Polygons are districts, except where JAKIM divides one between two zones, and circles around its highland places and five places in Sarawak. The circles are an estimate. See `data/SOURCES.md`.
 
 ```ruby
 Jakim::Zone.detect(3.139003, 101.686855)
@@ -97,7 +97,7 @@ Jakim::Zone.nearest(2.60, 101.68)
 Jakim::Zone.geojson_path        # path to the bundled jakim.geojson (~0.8 MB)
 ```
 
-`nearest` returns `detect`'s answer plus `distance_km`, which is `0.0` inside a polygon. It has no cutoff, so a point in another country still gets a zone. It returns `nil` for invalid coordinates. `Zone.nearest` never answers with a zone that has no polygon: KDH07, PHG05, PRK07, SBH06, SWK01 and SWK02.
+`nearest` returns `detect`'s answer plus `distance_km`, which is `0.0` inside a polygon. It has no cutoff, so a point in another country still gets a zone. It returns `nil` for invalid coordinates.
 
 String coordinates (e.g. request params) are accepted. Recommended pattern: call `Zone.nearest`, reject a distance over your own limit, then name the place with `Jakim::Location.nearest_in_zone`. The polygon properties carry names and states of their own (`"W.P. Kuala Lumpur"`, `"KUL"`) that appear nowhere in `Location.all`, so re-labelling also keeps detection speaking the same vocabulary as the location list.
 

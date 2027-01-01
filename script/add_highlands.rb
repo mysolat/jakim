@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
-# Add the highland zones that no district polygon covers, as circles around the
-# places JAKIM names, and write data/jakim.geojson. Run once, from the repo
-# root, after script/split_districts.rb:
+# Add the places that no district polygon gives their JAKIM zone, as circles
+# around them, and write data/jakim.geojson. Most are highlands. A circle that is
+# already in the file stays as it is. Run from the repo root, after
+# script/split_districts.rb:
 #
 #   ruby script/add_highlands.rb
 #
@@ -19,7 +20,8 @@ KM_PER_DEGREE = 111.195
 SIDES = 48
 
 # `km` is the radius. A circle stops at the state border, except within
-# `across_km` of a summit that stands on the border.
+# `across_km` of a summit that stands on the border. `on_land` also stops it at
+# the country's border and the coast, for a place near Indonesia or the sea.
 HIGHLANDS = [
   { id: "genting-highlands", name: "Genting Highlands", code: "PHG06", state: "PHG",
     circles: [ { lat: 3.42368, lng: 101.79340, km: 4.5, across_km: 2 } ] },
@@ -35,7 +37,17 @@ HIGHLANDS = [
   { id: "gunung-jerai", name: "Gunung Jerai", code: "KDH07", state: "KDH",
     circles: [ { lat: 5.78713, lng: 100.43474, km: 1.5 } ] },
   { id: "gunung-kinabalu", name: "Gunung Kinabalu", code: "SBH06", state: "SBH",
-    circles: [ { lat: 6.07507, lng: 116.55870, km: 3 } ] }
+    circles: [ { lat: 6.07507, lng: 116.55870, km: 3 } ] },
+  { id: "bario", name: "Bario", code: "SWK01", state: "SWK", on_land: true,
+    circles: [ { lat: 3.74792, lng: 115.46037, km: 15 } ] },
+  { id: "bakelalan", name: "Bakelalan", code: "SWK01", state: "SWK", on_land: true,
+    circles: [ { lat: 3.97763, lng: 115.61952, km: 5 } ] },
+  { id: "merapok", name: "Merapok", code: "SWK02", state: "SWK", on_land: true,
+    circles: [ { lat: 4.95689, lng: 115.50638, km: 3 } ] },
+  { id: "igan", name: "Igan", code: "SWK08", state: "SWK", on_land: true,
+    circles: [ { lat: 2.82399, lng: 111.71090, km: 2 } ] },
+  { id: "meludam", name: "Meludam", code: "SWK11", state: "SWK", on_land: true,
+    circles: [ { lat: 1.47655, lng: 111.21334, km: 5 } ] }
 ].freeze
 
 def mapshaper(*args)
@@ -96,17 +108,22 @@ def read_geometry(path)
 end
 
 data = JSON.parse(File.read(GEOJSON))
-abort "The highlands are already there" if data["features"].any? { |f| f["id"] == HIGHLANDS.first[:id] }
+present = data["features"].map { |f| f["id"] }
+missing = HIGHLANDS.reject { |zone| present.include?(zone[:id]) }
+abort "Every circle is already there" if missing.empty?
 
 added = Dir.mktmpdir do |dir|
-  HIGHLANDS.map do |zone|
-    whole, others, inside, across, result = %w[whole others inside across result].map { |n| File.join(dir, "#{zone[:id]}-#{n}.geojson") }
+  missing.map do |zone|
+    whole, own, others, inside, across, result = %w[whole own others inside across result].map { |n| File.join(dir, "#{zone[:id]}-#{n}.geojson") }
     rivals = HIGHLANDS.reject { |other| other[:code] == zone[:code] }.flat_map { |other| other[:circles] }
     overlapping = ->(circle) { rivals.select { |rival| Math.hypot(*offset(circle, rival)) < circle[:km] + rival[:km] } }
 
     write(whole, [ feature(zone[:circles].map { |circle| polygon(circle, circle[:km], overlapping.(circle)) }) ])
-    write(others, data["features"].reject { |f| f["properties"]["state"] == zone[:state] })
-    mapshaper(whole, "-dissolve2", "-erase", others, "-o", inside)
+    in_state, elsewhere = data["features"].partition { |f| f["properties"]["state"] == zone[:state] }
+    write(own, in_state)
+    write(others, elsewhere)
+    border = zone[:on_land] ? [ "-clip", own ] : [ "-erase", others ]
+    mapshaper(whole, "-dissolve2", *border, "-o", inside)
 
     summits = zone[:circles].select { |circle| circle[:across_km] }
     if summits.any?
@@ -116,7 +133,7 @@ added = Dir.mktmpdir do |dir|
       result = inside
     end
 
-    code_state = data["features"].find { |f| f["properties"]["state"] == zone[:state] }["properties"]["code_state"]
+    code_state = in_state.first["properties"]["code_state"]
     { "type" => "Feature", "id" => zone[:id],
       "properties" => { "name" => zone[:name], "code_state" => code_state, "state" => zone[:state], "jakim_code" => zone[:code] },
       "geometry" => read_geometry(result) }
