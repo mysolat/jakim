@@ -163,10 +163,14 @@ module Jakim
         "Limbang" => "SWK03", "Sundar" => "SWK03", "Trusan" => "SWK03", "Lawas" => "SWK03", "Terusan" => "SWK03"
       },
       "SWK02" => {
-        "Niah" => "SWK05", "Sibuti" => "SWK05", "Miri" => "SWK05", "Bekenu" => "SWK05", "Marudi" => "SWK05"
+        "Niah" => "SWK05", "Sibuti" => "SWK05", "Miri" => "SWK05", "Bekenu" => "SWK05", "Marudi" => "SWK05",
+        # DATA had it here until 19 July 2026. JAKIM had it in SWK03.
+        "Belaga" => "SWK04"
       },
       "SWK03" => {
         "Belaga" => "SWK04",
+        # DATA had them here until 19 July 2026. JAKIM had them in SWK04.
+        "Song" => "SWK07", "Kapit" => "SWK07", "Balingian" => "SWK08",
         "Sebauh" => "SWK06", "Bintulu" => "SWK06", "Tatau" => "SWK06"
       },
       "SWK04" => {
